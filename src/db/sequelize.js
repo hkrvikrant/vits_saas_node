@@ -1,7 +1,12 @@
 const { Sequelize } = require('sequelize');
 const env = require('../config/env');
 
-const sequelize = new Sequelize(env.databaseUrl, {
+const sequelize = new Sequelize({
+  database: env.database.database,
+  username: env.database.username,
+  password: env.database.password,
+  host: env.database.host,
+  port: env.database.port,
   dialect: 'postgres',
   logging: false,
   define: {

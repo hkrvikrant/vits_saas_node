@@ -1,4 +1,5 @@
 const path = require('path');
+const { databaseFromEnv } = require('./database');
 require('dotenv').config({ path: path.join(__dirname, '../../.env') });
 
 function required(name) {
@@ -25,7 +26,7 @@ module.exports = {
   nodeEnv,
   host: process.env.HOST || '0.0.0.0',
   port,
-  databaseUrl: required('DATABASE_URL'),
+  database: databaseFromEnv(process.env),
   databaseSsl: process.env.DATABASE_SSL === 'true',
   jwtSecret,
 };
