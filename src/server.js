@@ -7,9 +7,24 @@ async function start() {
   await migrate();
   await sequelize.authenticate();
   const app = createApp();
-  app.listen(env.port, () => {
-    console.log(`Vits API listening on ${env.port}`);
+  const server = app.listen(env.port, env.host, () => {
+    console.log(`Vits API listening on ${env.host}:${env.port}`);
   });
+
+  function shutdown(signal) {
+    console.log(`${signal} received, closing the API`);
+    server.close(async () => {
+      try {
+        await sequelize.close();
+      } finally {
+        process.exit(0);
+      }
+    });
+    setTimeout(() => process.exit(1), 10000).unref();
+  }
+
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
 }
 
 start().catch((error) => {

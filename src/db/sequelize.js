@@ -7,6 +7,15 @@ const sequelize = new Sequelize(env.databaseUrl, {
   define: {
     underscored: true,
   },
+  pool: {
+    max: 10,
+    min: 0,
+    acquire: 30000,
+    idle: 10000,
+  },
+  dialectOptions: env.databaseSsl
+    ? { ssl: { require: true, rejectUnauthorized: false } }
+    : {},
 });
 
 module.exports = { sequelize, Sequelize };
