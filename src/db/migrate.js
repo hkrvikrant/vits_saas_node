@@ -1,0 +1,44 @@
+const { sequelize } = require('./sequelize');
+const initCore = require('./migrations/001-init-core');
+
+const MIGRATIONS = [{ name: '001-init-core', up: initCore }];
+
+async function migrate() {
+  await sequelize.query(`
+    CREATE TABLE IF NOT EXISTS schema_migrations (
+      name VARCHAR(255) PRIMARY KEY,
+      run_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+  `);
+
+  const [rows] = await sequelize.query('SELECT name FROM schema_migrations');
+  const done = new Set(rows.map((row) => row.name));
+
+  for (const migration of MIGRATIONS) {
+    if (done.has(migration.name)) {
+      continue;
+    }
+    await sequelize.transaction(async (transaction) => {
+      await migration.up(sequelize.getQueryInterface(), transaction);
+      await sequelize.query('INSERT INTO schema_migrations (name) VALUES (:name)', {
+        replacements: { name: migration.name },
+        transaction,
+      });
+    });
+  }
+}
+
+module.exports = { migrate };
+
+if (require.main === module) {
+  migrate()
+    .then(async () => {
+      await sequelize.close();
+      console.log('Migrations are up to date.');
+    })
+    .catch(async (error) => {
+      console.error(error);
+      await sequelize.close();
+      process.exit(1);
+    });
+}

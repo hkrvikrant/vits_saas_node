@@ -1,0 +1,281 @@
+openapi: 3.0.3
+info:
+  title: Vits SaaS API
+  version: 0.1.0
+  description: >
+    Release-one core. Accounts use email, phone, and a password chosen by that
+    person. The first industry pack is gym. Other industry codes are listed
+    and rejected until that pack is built.
+servers:
+  - url: http://localhost:4000
+paths:
+  /health:
+    get:
+      summary: Process is up
+      responses:
+        '200':
+          description: OK
+  /api/v1/industries:
+    get:
+      summary: Industry packs the platform knows about
+      responses:
+        '200':
+          description: Available and future packs
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [industries]
+                properties:
+                  industries:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Industry'
+  /api/v1/auth/register:
+    post:
+      summary: Create a gym, its first branch, and the owner
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+            example:
+              name: Vikrant
+              email: owner@ironhouse.test
+              phone: '+919876543210'
+              password: desk-pass-1
+              organizationName: Iron House
+              industryCode: gym
+      responses:
+        '201':
+          description: Owner session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '400':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+  /api/v1/auth/login:
+    post:
+      summary: Sign in with email or phone, plus password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [identifier, password]
+              properties:
+                identifier:
+                  type: string
+                  description: Email address or phone number
+                password:
+                  type: string
+      responses:
+        '200':
+          description: Session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+        '401':
+          $ref: '#/components/responses/Error'
+  /api/v1/auth/me:
+    get:
+      summary: Current user, gym, and industry labels
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Session without a new token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionView'
+        '401':
+          $ref: '#/components/responses/Error'
+  /api/v1/auth/password:
+    post:
+      summary: Change the signed-in user's password
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currentPassword, newPassword]
+              properties:
+                currentPassword:
+                  type: string
+                newPassword:
+                  type: string
+                  minLength: 8
+      responses:
+        '200':
+          description: Password updated
+        '400':
+          $ref: '#/components/responses/Error'
+        '401':
+          $ref: '#/components/responses/Error'
+  /api/v1/auth/staff:
+    post:
+      summary: Owner adds a receptionist who chose their own password
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, phone, password]
+              properties:
+                name:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                phone:
+                  type: string
+                password:
+                  type: string
+                  minLength: 8
+      responses:
+        '201':
+          description: Receptionist created
+        '401':
+          $ref: '#/components/responses/Error'
+        '403':
+          $ref: '#/components/responses/Error'
+        '409':
+          $ref: '#/components/responses/Error'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  responses:
+    Error:
+      description: Request failed
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorBody'
+  schemas:
+    ErrorBody:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+    Industry:
+      type: object
+      required: [code, available, labels]
+      properties:
+        code:
+          type: string
+        available:
+          type: boolean
+        labels:
+          type: object
+          properties:
+            customer:
+              type: string
+            plan:
+              type: string
+            subscription:
+              type: string
+    RegisterRequest:
+      type: object
+      required: [name, email, phone, password, organizationName]
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+        password:
+          type: string
+          minLength: 8
+        organizationName:
+          type: string
+        industryCode:
+          type: string
+          default: gym
+          description: Only gym is accepted in this release.
+    Session:
+      type: object
+      required: [token, user, organization, branch, labels]
+      properties:
+        token:
+          type: string
+        user:
+          $ref: '#/components/schemas/User'
+        organization:
+          $ref: '#/components/schemas/Organization'
+        branch:
+          $ref: '#/components/schemas/Branch'
+        labels:
+          type: object
+    SessionView:
+      type: object
+      required: [user, organization, branch, labels]
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+        organization:
+          $ref: '#/components/schemas/Organization'
+        branch:
+          $ref: '#/components/schemas/Branch'
+        labels:
+          type: object
+    User:
+      type: object
+      required: [id, name, email, phone, role]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: string
+        role:
+          type: string
+          enum: [owner, receptionist]
+    Organization:
+      type: object
+      required: [id, name, industryCode]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        industryCode:
+          type: string
+    Branch:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
