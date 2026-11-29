@@ -58,4 +58,38 @@ User.belongsTo(Organization, { foreignKey: 'organizationId' });
 Branch.hasMany(User, { foreignKey: 'branchId' });
 User.belongsTo(Branch, { foreignKey: 'branchId' });
 
-module.exports = { sequelize, Organization, Branch, User };
+const Customer = sequelize.define(
+  'Customer',
+  {
+    id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
+    organizationId: { type: DataTypes.UUID, allowNull: false },
+    branchId: { type: DataTypes.UUID, allowNull: true },
+    name: { type: DataTypes.STRING(120), allowNull: false },
+    phone: { type: DataTypes.STRING(20), allowNull: false },
+    photoUrl: { type: DataTypes.STRING(500), allowNull: true },
+    status: { type: DataTypes.STRING(20), allowNull: false, defaultValue: 'active' },
+  },
+  { tableName: 'customers' },
+);
+
+const GymProfile = sequelize.define(
+  'GymProfile',
+  {
+    id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
+    customerId: { type: DataTypes.UUID, allowNull: false, unique: true },
+    organizationId: { type: DataTypes.UUID, allowNull: false },
+    emergencyContactName: { type: DataTypes.STRING(120), allowNull: true },
+    emergencyContactPhone: { type: DataTypes.STRING(20), allowNull: true },
+    trainerName: { type: DataTypes.STRING(120), allowNull: true },
+  },
+  { tableName: 'gym_profiles' },
+);
+
+Organization.hasMany(Customer, { foreignKey: 'organizationId' });
+Customer.belongsTo(Organization, { foreignKey: 'organizationId' });
+Branch.hasMany(Customer, { foreignKey: 'branchId' });
+Customer.belongsTo(Branch, { foreignKey: 'branchId' });
+Customer.hasOne(GymProfile, { foreignKey: 'customerId' });
+GymProfile.belongsTo(Customer, { foreignKey: 'customerId' });
+
+module.exports = { sequelize, Organization, Branch, User, Customer, GymProfile };

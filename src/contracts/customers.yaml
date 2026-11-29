@@ -1,0 +1,105 @@
+openapi: 3.0.3
+info:
+  title: Vits SaaS customers
+  version: 0.1.0
+  description: >
+    A customer is the shared person record. The gym app calls that person a
+    member. Gym-only fields live on the gym profile, not on the customer.
+servers:
+  - url: http://localhost:4000
+paths:
+  /api/v1/customers:
+    get:
+      summary: List customers in the signed-in organization
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: q
+          schema:
+            type: string
+          description: Name or phone fragment
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [active, inactive, all]
+      responses:
+        '200':
+          description: Up to 50 customers, newest first
+    post:
+      summary: Add a customer
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, phone]
+              properties:
+                name:
+                  type: string
+                phone:
+                  type: string
+                photoUrl:
+                  type: string
+                  nullable: true
+                emergencyContactName:
+                  type: string
+                  nullable: true
+                emergencyContactPhone:
+                  type: string
+                  nullable: true
+                trainerName:
+                  type: string
+                  nullable: true
+            example:
+              name: Aarav Shah
+              phone: '9876543210'
+              emergencyContactName: Meera Shah
+              emergencyContactPhone: '9811111111'
+              trainerName: Rohan
+      responses:
+        '201':
+          description: Customer created in the token organization
+        '409':
+          description: Phone already used in this organization
+  /api/v1/customers/{id}:
+    get:
+      summary: One customer in the signed-in organization
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Customer and gym profile
+        '404':
+          description: Not in this organization
+    patch:
+      summary: Update a customer or gym profile
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Updated customer
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

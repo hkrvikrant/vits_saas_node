@@ -2,7 +2,7 @@ const express = require('express');
 const cors = require('cors');
 const env = require('./config/env');
 const { mountRoutes } = require('./routes');
-const { errorHandler } = require('./middleware/errorHandler');
+const { errorHandler, notFound } = require('./middleware/errorHandler');
 
 function createApp() {
   const app = express();
@@ -17,6 +17,7 @@ function createApp() {
   });
 
   mountRoutes(app);
+  app.use(notFound);
   app.use(errorHandler);
   return app;
 }
