@@ -1,16 +1,16 @@
 const { Op } = require('sequelize');
 const { sequelize, Organization, Branch, User } = require('../models');
 const { requirePack } = require('./industries');
-const { httpError } = require('../lib/httpError');
+const { httpError } = require('../utils/httpError');
 const {
   normalizeEmail,
   normalizePhone,
   assertPassword,
   assertName,
   loginLookup,
-} = require('../lib/identifiers');
-const { hashPassword, verifyPassword } = require('../lib/password');
-const { signToken } = require('../lib/tokens');
+} = require('../utils/identifiers');
+const { hashPassword, verifyPassword } = require('../utils/password');
+const { signToken } = require('../utils/tokens');
 
 function presentUser(user) {
   return {

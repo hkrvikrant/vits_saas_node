@@ -1,5 +1,5 @@
-const { verifyToken } = require('../lib/tokens');
-const { httpError } = require('../lib/httpError');
+const { verifyToken } = require('../utils/tokens');
+const { httpError } = require('../utils/httpError');
 
 function requireAuth(req, _res, next) {
   const header = req.headers.authorization || '';

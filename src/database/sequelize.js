@@ -1,5 +1,5 @@
 const { Sequelize } = require('sequelize');
-const env = require('./env');
+const env = require('../config/env');
 
 const sequelize = new Sequelize({
   database: env.database.database,

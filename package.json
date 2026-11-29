@@ -2,10 +2,10 @@
   "name": "vits_saas_node",
   "version": "1.0.0",
   "description": "",
-  "main": "server.js",
+  "main": "src/main.js",
   "scripts": {
-    "start": "node server.js",
-    "migrate": "node db/migrate.js",
+    "start": "node src/main.js",
+    "migrate": "node src/database/migrate.js",
     "test": "node --test"
   },
   "keywords": [],
