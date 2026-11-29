@@ -92,4 +92,51 @@ Customer.belongsTo(Branch, { foreignKey: 'branchId' });
 Customer.hasOne(GymProfile, { foreignKey: 'customerId' });
 GymProfile.belongsTo(Customer, { foreignKey: 'customerId' });
 
-module.exports = { sequelize, Organization, Branch, User, Customer, GymProfile };
+const Plan = sequelize.define(
+  'Plan',
+  {
+    id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
+    organizationId: { type: DataTypes.UUID, allowNull: false },
+    name: { type: DataTypes.STRING(120), allowNull: false },
+    billingType: { type: DataTypes.STRING(20), allowNull: false, defaultValue: 'recurring' },
+    period: { type: DataTypes.STRING(20), allowNull: false },
+    price: { type: DataTypes.DECIMAL(12, 2), allowNull: false },
+    taxRate: { type: DataTypes.DECIMAL(5, 2), allowNull: false, defaultValue: 0 },
+    status: { type: DataTypes.STRING(20), allowNull: false, defaultValue: 'active' },
+  },
+  { tableName: 'plans' },
+);
+
+const Subscription = sequelize.define(
+  'Subscription',
+  {
+    id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
+    organizationId: { type: DataTypes.UUID, allowNull: false },
+    customerId: { type: DataTypes.UUID, allowNull: false },
+    planId: { type: DataTypes.UUID, allowNull: false },
+    status: { type: DataTypes.STRING(20), allowNull: false, defaultValue: 'active' },
+    startsOn: { type: DataTypes.DATEONLY, allowNull: false },
+    endsOn: { type: DataTypes.DATEONLY, allowNull: false },
+  },
+  { tableName: 'subscriptions' },
+);
+
+Organization.hasMany(Plan, { foreignKey: 'organizationId' });
+Plan.belongsTo(Organization, { foreignKey: 'organizationId' });
+Organization.hasMany(Subscription, { foreignKey: 'organizationId' });
+Subscription.belongsTo(Organization, { foreignKey: 'organizationId' });
+Customer.hasMany(Subscription, { foreignKey: 'customerId' });
+Subscription.belongsTo(Customer, { foreignKey: 'customerId' });
+Plan.hasMany(Subscription, { foreignKey: 'planId' });
+Subscription.belongsTo(Plan, { foreignKey: 'planId' });
+
+module.exports = {
+  sequelize,
+  Organization,
+  Branch,
+  User,
+  Customer,
+  GymProfile,
+  Plan,
+  Subscription,
+};

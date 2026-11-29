@@ -1,6 +1,7 @@
 const { Op } = require('sequelize');
-const { Customer, GymProfile } = require('../models');
+const { sequelize, Customer, GymProfile, Subscription, Plan } = require('../models');
 const { requirePack } = require('./industries');
+const { assignPlan } = require('./subscriptions');
 const { httpError } = require('../utils/httpError');
 const { assertName, normalizePhone } = require('../utils/identifiers');
 
@@ -36,6 +37,26 @@ function likeTerm(value) {
   return `%${value.replace(/[\\%_]/g, (char) => `\\${char}`)}%`;
 }
 
+function presentSubscription(customer) {
+  const rows = customer.Subscriptions || [];
+  const chosen = rows.find((row) => row.status === 'active');
+  if (!chosen || !chosen.Plan) {
+    return null;
+  }
+  return {
+    id: chosen.id,
+    status: chosen.status,
+    startsOn: chosen.startsOn,
+    endsOn: chosen.endsOn,
+    plan: {
+      id: chosen.Plan.id,
+      name: chosen.Plan.name,
+      period: chosen.Plan.period,
+      price: chosen.Plan.price,
+    },
+  };
+}
+
 function present(customer) {
   const profile = customer.GymProfile;
   return {
@@ -51,8 +72,11 @@ function present(customer) {
           trainerName: profile.trainerName,
         }
       : null,
+    subscription: presentSubscription(customer),
   };
 }
+
+const customerInclude = [GymProfile, { model: Subscription, include: [Plan] }];
 
 async function findInOrg(auth, id) {
   if (typeof id !== 'string' || !/^[0-9a-f-]{36}$/i.test(id)) {
@@ -60,7 +84,7 @@ async function findInOrg(auth, id) {
   }
   const customer = await Customer.findOne({
     where: { id, organizationId: auth.organizationId },
-    include: [GymProfile],
+    include: customerInclude,
   });
   if (!customer) {
     throw httpError(404, 'not_found', `That ${personLabel(auth)} was not found.`);
@@ -88,7 +112,7 @@ async function list(auth, query) {
 
   const customers = await Customer.findAll({
     where,
-    include: [GymProfile],
+    include: customerInclude,
     order: [['createdAt', 'DESC']],
     limit: 50,
   });
@@ -107,21 +131,31 @@ async function create(auth, input) {
   };
 
   try {
-    const customer = await Customer.create({
-      organizationId: auth.organizationId,
-      branchId: auth.branchId || null,
-      name,
-      phone,
-      photoUrl,
+    const customerId = await sequelize.transaction(async (transaction) => {
+      const customer = await Customer.create(
+        {
+          organizationId: auth.organizationId,
+          branchId: auth.branchId || null,
+          name,
+          phone,
+          photoUrl,
+        },
+        { transaction },
+      );
+      if (auth.industryCode === 'gym') {
+        await GymProfile.create(
+          {
+            customerId: customer.id,
+            organizationId: auth.organizationId,
+            ...profileInput,
+          },
+          { transaction },
+        );
+      }
+      await assignPlan(auth, customer.id, input.planId, transaction);
+      return customer.id;
     });
-    if (auth.industryCode === 'gym') {
-      await GymProfile.create({
-        customerId: customer.id,
-        organizationId: auth.organizationId,
-        ...profileInput,
-      });
-    }
-    return { customer: present(await findInOrg(auth, customer.id)) };
+    return { customer: present(await findInOrg(auth, customerId)) };
   } catch (error) {
     throw mapUnique(error, label);
   }
@@ -167,6 +201,11 @@ async function update(auth, id, input) {
         profile.trainerName = optionalName(input.trainerName, 'Trainer');
       }
       await profile.save();
+    }
+    if (input.planId !== undefined) {
+      await sequelize.transaction(async (transaction) => {
+        await assignPlan(auth, customer.id, input.planId, transaction);
+      });
     }
     return { customer: present(await findInOrg(auth, customer.id)) };
   } catch (error) {

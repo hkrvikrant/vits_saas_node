@@ -1,10 +1,12 @@
 const { sequelize } = require('./sequelize');
 const initCore = require('./migrations/001-init-core');
 const customers = require('./migrations/002-customers');
+const plans = require('./migrations/003-plans');
 
 const MIGRATIONS = [
   { name: '001-init-core', up: initCore },
   { name: '002-customers', up: customers },
+  { name: '003-plans', up: plans },
 ];
 
 async function migrate() {

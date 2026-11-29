@@ -55,6 +55,10 @@ paths:
                 trainerName:
                   type: string
                   nullable: true
+                planId:
+                  type: string
+                  format: uuid
+                  description: Active plan to assign. Starts today and ends one day before the same date next period.
             example:
               name: Aarav Shah
               phone: '9876543210'

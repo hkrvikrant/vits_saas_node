@@ -1,0 +1,91 @@
+openapi: 3.0.3
+info:
+  title: Vits SaaS plans
+  version: 0.1.0
+  description: >
+    A plan is the shared price record. The gym app calls it a membership.
+    Each organization sets its own monthly, quarterly, half-yearly, and yearly
+    plans. Assigning a plan to a customer creates a subscription.
+servers:
+  - url: http://localhost:4000
+paths:
+  /api/v1/plans:
+    get:
+      summary: List plans in the signed-in organization
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: [active, inactive, all]
+      responses:
+        '200':
+          description: Plans, newest first
+    post:
+      summary: Add a plan. Owner only.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, period, price]
+              properties:
+                name:
+                  type: string
+                period:
+                  type: string
+                  enum: [monthly, quarterly, half_yearly, yearly]
+                price:
+                  type: string
+                taxRate:
+                  type: string
+            example:
+              name: Monthly membership
+              period: monthly
+              price: '1500'
+              taxRate: '0'
+      responses:
+        '201':
+          description: Plan created
+        '403':
+          description: Caller is not the owner
+  /api/v1/plans/{id}:
+    get:
+      summary: One plan in the signed-in organization
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Plan
+    patch:
+      summary: Update a plan. Owner only. Does not rewrite existing subscriptions.
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Updated plan
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
