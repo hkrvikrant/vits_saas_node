@@ -2,7 +2,7 @@ module.exports = {
   apps: [
     {
       name: 'vits-saas-api',
-      script: 'src/server.js',
+      script: 'server.js',
       instances: 1,
       exec_mode: 'fork',
       env: {

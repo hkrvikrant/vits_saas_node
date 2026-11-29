@@ -1,6 +1,6 @@
 const path = require('path');
 const { databaseFromEnv } = require('./database');
-require('dotenv').config({ path: path.join(__dirname, '../../.env') });
+require('dotenv').config({ path: path.join(__dirname, '../.env') });
 
 function required(name) {
   const value = process.env[name];

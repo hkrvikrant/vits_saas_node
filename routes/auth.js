@@ -1,6 +1,6 @@
 const express = require('express');
-const { register, login, currentSession, changePassword, createReceptionist } = require('./service');
-const { requireAuth } = require('../../middleware/auth');
+const { register, login, currentSession, changePassword, createReceptionist } = require('../controllers/auth');
+const { requireAuth } = require('../middlewares/auth');
 
 const router = express.Router();
 

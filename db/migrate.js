@@ -1,4 +1,4 @@
-const { sequelize } = require('./sequelize');
+const { sequelize } = require('../config/sequelize');
 const initCore = require('./migrations/001-init-core');
 
 const MIGRATIONS = [{ name: '001-init-core', up: initCore }];

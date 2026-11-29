@@ -1,6 +1,6 @@
 const env = require('./config/env');
 const { createApp } = require('./app');
-const { sequelize } = require('./db/sequelize');
+const { sequelize } = require('./config/sequelize');
 const { migrate } = require('./db/migrate');
 
 async function start() {

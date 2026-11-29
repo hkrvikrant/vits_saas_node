@@ -1,5 +1,5 @@
 const { DataTypes } = require('sequelize');
-const { sequelize } = require('../db/sequelize');
+const { sequelize } = require('../config/sequelize');
 
 const Organization = sequelize.define(
   'Organization',
