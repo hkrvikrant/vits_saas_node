@@ -1,0 +1,91 @@
+openapi: 3.0.3
+info:
+  title: Vits SaaS admin
+  version: 0.1.0
+  description: >
+    Super admin accounts manage every gym. A gym owner or receptionist cannot
+    call these routes, and gym routes stay limited to the organization in the token.
+servers:
+  - url: http://localhost:4000
+paths:
+  /api/v1/admin/stats:
+    get:
+      summary: Counts for every gym
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Gym, user, member, membership, and subscription counts
+        '403':
+          description: Caller is not a super admin
+  /api/v1/admin/organizations:
+    get:
+      summary: Gyms a user can be assigned to
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Gym list
+  /api/v1/admin/users:
+    get:
+      summary: Users across gyms
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Up to 100 users, newest first
+    post:
+      summary: Create a user and assign a role
+      security:
+        - bearerAuth: []
+      responses:
+        '201':
+          description: User created
+  /api/v1/admin/users/{id}:
+    patch:
+      summary: Update a user, role, gym, or password
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Updated user
+    delete:
+      summary: Remove sign-in access. The row is kept for the activity report.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: User inactive
+  /api/v1/admin/activity:
+    get:
+      summary: Recent actions
+      security:
+        - bearerAuth: []
+      parameters:
+        - in: query
+          name: from
+          schema:
+            type: string
+            format: date
+        - in: query
+          name: to
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Actions in the date range, newest first
+  /api/v1/admin/reports/activity:
+    get:
+      summary: Action counts by type and by gym
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Activity report for the date range, defaulting to the last 30 days
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

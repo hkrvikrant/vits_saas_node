@@ -3,14 +3,24 @@ const { requirePack } = require('./industries');
 const { httpError } = require('../utils/httpError');
 const { assertName } = require('../utils/identifiers');
 const { PERIOD_MONTHS } = require('./subscriptions');
+const { record } = require('./activity');
 
 function planLabel(auth) {
   return requirePack(auth.industryCode).labels.plan.toLowerCase();
 }
 
 function requireOwner(auth) {
+  if (auth.role === 'super_admin') {
+    throw httpError(403, 'forbidden', 'A gym account is required for members and memberships.');
+  }
   if (auth.role !== 'owner') {
     throw httpError(403, 'forbidden', `Only the owner can change a ${planLabel(auth)}.`);
+  }
+}
+
+function requireGymStaff(auth) {
+  if (auth.role === 'super_admin') {
+    throw httpError(403, 'forbidden', 'A gym account is required for members and memberships.');
   }
 }
 
@@ -53,6 +63,7 @@ async function findInOrg(auth, id) {
 }
 
 async function list(auth, query) {
+  requireGymStaff(auth);
   const where = { organizationId: auth.organizationId };
   if (query.status === 'inactive') {
     where.status = 'inactive';
@@ -76,6 +87,12 @@ async function create(auth, input) {
     period: periodOf(input.period),
     price: money(input.price, 'price'),
     taxRate,
+  });
+  await record(auth, {
+    action: 'plan.create',
+    entityType: 'plan',
+    entityId: plan.id,
+    summary: `Added ${planLabel(auth)} ${plan.name}`,
   });
   return { plan: present(plan) };
 }
@@ -105,10 +122,17 @@ async function update(auth, id, input) {
     plan.status = input.status;
   }
   await plan.save();
+  await record(auth, {
+    action: 'plan.update',
+    entityType: 'plan',
+    entityId: plan.id,
+    summary: `Updated ${planLabel(auth)} ${plan.name}`,
+  });
   return { plan: present(plan) };
 }
 
 async function get(auth, id) {
+  requireGymStaff(auth);
   return { plan: present(await findInOrg(auth, id)) };
 }
 

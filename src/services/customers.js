@@ -2,11 +2,18 @@ const { Op } = require('sequelize');
 const { sequelize, Customer, GymProfile, Subscription, Plan } = require('../models');
 const { requirePack } = require('./industries');
 const { assignPlan } = require('./subscriptions');
+const { record } = require('./activity');
 const { httpError } = require('../utils/httpError');
 const { assertName, normalizePhone } = require('../utils/identifiers');
 
 function personLabel(auth) {
   return requirePack(auth.industryCode).labels.customer.toLowerCase();
+}
+
+function requireGymStaff(auth) {
+  if (auth.role === 'super_admin') {
+    throw httpError(403, 'forbidden', 'A gym account is required for members and memberships.');
+  }
 }
 
 function optionalName(value, label) {
@@ -93,6 +100,7 @@ async function findInOrg(auth, id) {
 }
 
 async function list(auth, query) {
+  requireGymStaff(auth);
   const where = { organizationId: auth.organizationId };
   if (query.status === 'inactive') {
     where.status = 'inactive';
@@ -120,6 +128,7 @@ async function list(auth, query) {
 }
 
 async function create(auth, input) {
+  requireGymStaff(auth);
   const label = personLabel(auth);
   const name = assertName(input.name, 'Name');
   const phone = normalizePhone(input.phone);
@@ -155,17 +164,26 @@ async function create(auth, input) {
       await assignPlan(auth, customer.id, input.planId, transaction);
       return customer.id;
     });
-    return { customer: present(await findInOrg(auth, customerId)) };
+    const customer = present(await findInOrg(auth, customerId));
+    await record(auth, {
+      action: 'customer.create',
+      entityType: 'customer',
+      entityId: customer.id,
+      summary: `Added ${label} ${customer.name}`,
+    });
+    return { customer };
   } catch (error) {
     throw mapUnique(error, label);
   }
 }
 
 async function get(auth, id) {
+  requireGymStaff(auth);
   return { customer: present(await findInOrg(auth, id)) };
 }
 
 async function update(auth, id, input) {
+  requireGymStaff(auth);
   const label = personLabel(auth);
   const customer = await findInOrg(auth, id);
   if (input.name != null) {
@@ -207,7 +225,14 @@ async function update(auth, id, input) {
         await assignPlan(auth, customer.id, input.planId, transaction);
       });
     }
-    return { customer: present(await findInOrg(auth, customer.id)) };
+    const updated = present(await findInOrg(auth, customer.id));
+    await record(auth, {
+      action: 'customer.update',
+      entityType: 'customer',
+      entityId: updated.id,
+      summary: `Updated ${label} ${updated.name}`,
+    });
+    return { customer: updated };
   } catch (error) {
     throw mapUnique(error, label);
   }

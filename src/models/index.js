@@ -130,6 +130,27 @@ Subscription.belongsTo(Customer, { foreignKey: 'customerId' });
 Plan.hasMany(Subscription, { foreignKey: 'planId' });
 Subscription.belongsTo(Plan, { foreignKey: 'planId' });
 
+const ActivityLog = sequelize.define(
+  'ActivityLog',
+  {
+    id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
+    organizationId: { type: DataTypes.UUID, allowNull: true },
+    actorUserId: { type: DataTypes.UUID, allowNull: true },
+    actorName: { type: DataTypes.STRING(120), allowNull: false },
+    actorRole: { type: DataTypes.STRING(32), allowNull: false },
+    action: { type: DataTypes.STRING(60), allowNull: false },
+    entityType: { type: DataTypes.STRING(40), allowNull: false },
+    entityId: { type: DataTypes.UUID, allowNull: true },
+    summary: { type: DataTypes.STRING(300), allowNull: false },
+  },
+  { tableName: 'activity_logs' },
+);
+
+Organization.hasMany(ActivityLog, { foreignKey: 'organizationId' });
+ActivityLog.belongsTo(Organization, { foreignKey: 'organizationId' });
+User.hasMany(ActivityLog, { foreignKey: 'actorUserId' });
+ActivityLog.belongsTo(User, { foreignKey: 'actorUserId' });
+
 module.exports = {
   sequelize,
   Organization,
@@ -139,4 +160,5 @@ module.exports = {
   GymProfile,
   Plan,
   Subscription,
+  ActivityLog,
 };

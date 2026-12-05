@@ -16,4 +16,12 @@ function requireAuth(req, _res, next) {
   }
 }
 
-module.exports = { requireAuth };
+function requireSuperAdmin(req, _res, next) {
+  if (!req.auth || req.auth.role !== 'super_admin') {
+    next(httpError(403, 'forbidden', 'Only a super admin can do that.'));
+    return;
+  }
+  next();
+}
+
+module.exports = { requireAuth, requireSuperAdmin };

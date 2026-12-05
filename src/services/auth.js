@@ -11,6 +11,7 @@ const {
 } = require('../utils/identifiers');
 const { hashPassword, verifyPassword } = require('../utils/password');
 const { signToken } = require('../utils/tokens');
+const { record } = require('./activity');
 
 function presentUser(user) {
   return {
@@ -74,7 +75,7 @@ async function register(input) {
   const password = assertPassword(input.password);
 
   try {
-    return await sequelize.transaction(async (transaction) => {
+    const session = await sequelize.transaction(async (transaction) => {
       await assertAvailable(email, phone, transaction);
       const organization = await Organization.create(
         { name: organizationName, industryCode },
@@ -98,6 +99,21 @@ async function register(input) {
       );
       return sessionBody(user, organization, branch, pack, signToken(user, organization));
     });
+    await record(
+      {
+        userId: session.user.id,
+        name: session.user.name,
+        role: session.user.role,
+        organizationId: session.organization.id,
+      },
+      {
+        action: 'user.register',
+        entityType: 'user',
+        entityId: session.user.id,
+        summary: `${name} registered ${organizationName}`,
+      },
+    );
+    return session;
   } catch (error) {
     throw mapUnique(error);
   }
@@ -113,6 +129,15 @@ async function login(input) {
   const organization = await Organization.findByPk(user.organizationId);
   const branch = await Branch.findByPk(user.branchId);
   const pack = requirePack(organization.industryCode);
+  await record(
+    { userId: user.id, name: user.name, role: user.role, organizationId: organization.id },
+    {
+      action: 'user.login',
+      entityType: 'user',
+      entityId: user.id,
+      summary: `${user.name} signed in`,
+    },
+  );
   return sessionBody(user, organization, branch, pack, signToken(user, organization));
 }
 
@@ -152,7 +177,7 @@ async function createReceptionist(auth, input) {
   const password = assertPassword(input.password);
 
   try {
-    return await sequelize.transaction(async (transaction) => {
+    const created = await sequelize.transaction(async (transaction) => {
       await assertAvailable(email, phone, transaction);
       const user = await User.create(
         {
@@ -166,8 +191,18 @@ async function createReceptionist(auth, input) {
         },
         { transaction },
       );
-      return { user: presentUser(user) };
+      return presentUser(user);
     });
+    await record(
+      { userId: auth.sub, role: auth.role, organizationId: auth.organizationId },
+      {
+        action: 'user.create',
+        entityType: 'user',
+        entityId: created.id,
+        summary: `Added receptionist ${name}`,
+      },
+    );
+    return { user: created };
   } catch (error) {
     throw mapUnique(error);
   }
